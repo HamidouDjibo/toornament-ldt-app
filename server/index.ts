@@ -15,6 +15,7 @@ const {
   advanceKnockout,
   clearResult,
   drawGroups,
+  editBlockReason,
   newTournament,
   resetGroups,
   setLive,
@@ -28,6 +29,8 @@ const auth = await import('./auth.ts');
 import type { Player, PublicPlayer, Settings, Tournament } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
+// Mode répétition (npm run demo) : active la simulation des scores.
+const DEMO = process.env.DEMO_MODE === '1';
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -147,7 +150,7 @@ app.post('/api/auth/login', auth.login);
 app.post('/api/auth/logout', auth.logout);
 app.get('/api/auth/me', (req, res) => {
   const user = auth.currentUser(req);
-  res.json({ user: user ? { id: user.id, username: user.username } : null, setupNeeded: db.users.length === 0 });
+  res.json({ user: user ? { id: user.id, username: user.username } : null, setupNeeded: db.users.length === 0, demo: DEMO });
 });
 
 const admin = express.Router();
@@ -307,6 +310,24 @@ action('matches/:mid/result', (t, req) => {
 });
 action('matches/:mid/clear', (t, req) => clearResult(t, req.params.mid as string));
 action('matches/:mid/live', (t, req) => setLive(t, req.params.mid as string, !!req.body?.live));
+
+// Répétition uniquement : joue au hasard tous les matchs jouables de la phase en cours.
+// Les tirages (barrages, top 8) restent à lancer à la main.
+if (DEMO) {
+  const goals = () => [0, 0, 1, 1, 1, 2, 2, 3, 4][crypto.randomInt(9)];
+  action('simulate', (t) => {
+    if (t.status !== 'groups' && t.status !== 'knockout') throw new HttpError(409, 'Aucune phase en cours à simuler.');
+    for (let guard = 0; guard < 1000; guard++) {
+      const m = t.matches.find((x) => !x.done && !x.isBye && editBlockReason(t, x) === null);
+      if (!m) break;
+      const score1 = goals();
+      const score2 = goals();
+      const tie = score1 === score2 && m.stage !== 'rr';
+      const firstWins = crypto.randomInt(2) === 0;
+      setResult(t, m.id, tie ? { score1, score2, pens1: firstWins ? 5 : 4, pens2: firstWins ? 4 : 5 } : { score1, score2 });
+    }
+  });
+}
 
 // Affiche : image envoyée en data URL.
 admin.post('/upload', async (req, res) => {

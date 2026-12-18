@@ -15,13 +15,14 @@ import {
   Plus,
   Radio,
   Search,
+  Shuffle,
   Square,
   Trash2,
   Undo2,
 } from 'lucide-react';
 import type { Match, Mode, Player, PublicPlayer, Settings, Tournament } from '../../shared/types.ts';
 import { editBlockReason, isPlayer, nextKnockoutStep, previewDraw, STAGE_LABEL } from '../../shared/engine.ts';
-import { api, usePlayerMap, useTournament, type TournamentView } from '../lib/api.ts';
+import { api, useDemoMode, usePlayerMap, useTournament, type TournamentView } from '../lib/api.ts';
 import { plural, slotName } from '../lib/format.ts';
 import { PhaseTracker } from '../components/Hero.tsx';
 import { Avatar, Badge, ConfirmButton, Empty, PageLoader, SectionTitle } from '../components/ui.tsx';
@@ -519,7 +520,9 @@ function ControlRoom({ t, players: list, act, busy }: { t: Tournament; players: 
   const [filter, setFilter] = useState<Filter>('todo');
   const [scope, setScope] = useState<string>('all');
   const step = nextKnockoutStep(t);
+  const demo = useDemoMode();
   const played = t.matches.filter((m) => m.done && !m.isBye).length;
+  const playable = t.matches.some((m) => !m.done && !m.isBye && editBlockReason(t, m) === null);
   const total = t.matches.filter((m) => !m.isBye).length;
 
   const scopes = [
@@ -573,6 +576,17 @@ function ControlRoom({ t, players: list, act, busy }: { t: Tournament; players: 
           </p>
         </div>
         <div className="row-gap">
+          {demo && playable && (t.status === 'groups' || t.status === 'knockout') && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              disabled={busy}
+              onClick={() => act('/simulate')}
+              title="Répétition uniquement : remplit au hasard les matchs jouables de la phase en cours."
+            >
+              <Shuffle size={14} aria-hidden /> Simuler les scores (démo)
+            </button>
+          )}
           {step.ready && (
             <button type="button" className="btn btn--gold" disabled={busy} onClick={() => act('/knockout/advance')}>
               <Dices size={18} aria-hidden /> {nextLabel}

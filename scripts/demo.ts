@@ -3,6 +3,7 @@
 //   npm run build && npm run demo
 process.env.DATA_DIR ??= 'data-demo';
 process.env.PORT ??= '3001';
+process.env.DEMO_MODE = '1';
 
 const { db, flush } = await import('../server/store.ts');
 const { uid } = await import('../shared/engine.ts');

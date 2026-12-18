@@ -27,6 +27,8 @@ npm run demo
 
 Lance un second serveur sur http://localhost:3001 avec ses propres données (`data-demo/`) et 32 gamers **fictifs**. Les vraies données (`data/`) ne sont pas touchées. Supprimez le dossier `data-demo/` pour repartir de zéro.
 
+En répétition, la salle de contrôle affiche un bouton **Simuler les scores (démo)** : il remplit au hasard tous les matchs jouables de la phase en cours. Les tirages (barrages, top 8, tableau final) restent à lancer à la main. Ce bouton n'existe pas sur le site en ligne.
+
 ## Déroulé d’un tournoi
 
 1. **Gamers** : collez la liste des inscrits (un pseudo par ligne). Le téléphone d’un gamer reste privé.

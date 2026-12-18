@@ -172,6 +172,23 @@ export function useMe(): { me: Me | null | undefined; setMe: (m: Me | null) => v
   return { me, setMe };
 }
 
+// Mode répétition (npm run demo) : le serveur l'annonce dans /api/auth/me.
+let demoFlag: Promise<boolean> | null = null;
+export function useDemoMode(): boolean {
+  const [demo, setDemo] = useState(false);
+  useEffect(() => {
+    demoFlag ??= api<{ demo?: boolean }>('/api/auth/me')
+      .then((r) => !!r.demo)
+      .catch(() => false);
+    let alive = true;
+    demoFlag.then((v) => alive && setDemo(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return demo;
+}
+
 export async function logout() {
   await api('/api/auth/logout', { body: {} }).catch(() => null);
   setMe(null);
