@@ -2067,6 +2067,34 @@ tr.is-me td {
   width: 100%;
   height: auto;
 }
+.site-footer__label {
+  margin: 0 0 -8px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.site-footer__sponsors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+.site-footer__sponsors .site-footer__partners {
+  flex: 1 1 280px;
+  max-width: 560px;
+}
+.site-footer__lmj {
+  width: 104px;
+  height: 104px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgb(255 195 31 / 0.35), 0 8px 24px rgb(0 0 0 / 0.45);
+}
 
 /* ---------------------------------------------------------------- organisateurs */
 

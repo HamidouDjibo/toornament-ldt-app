@@ -42,10 +42,14 @@ function Shell() {
         <KenteBand />
         <div className="container site-footer__inner">
           <img className="site-footer__orgs" src="/organisateurs.png" alt="Arena Gaming × Addict’ive" width={460} height={120} loading="lazy" />
-          <div className="site-footer__partners">
-            <img src="/partenaires.png" alt="Partenaires : La Légion des Titans, Robert’s Hôtel, Afrikan Skill" width={724} height={112} loading="lazy" />
+          <p className="site-footer__label">Partenaires</p>
+          <div className="site-footer__sponsors">
+            <div className="site-footer__partners">
+              <img src="/partenaires.png" alt="Partenaires : La Légion des Titans, Robert’s Hôtel, Afrikan Skill" width={724} height={112} loading="lazy" />
+            </div>
+            <img className="site-footer__lmj" src="/sponsor-lmj.webp" alt="Les Maîtres du Jeu Esport (LMJ)" width={400} height={400} loading="lazy" />
           </div>
-          <p className="muted small">32 guerriers. Une seule couronne.</p>
+          <p className="muted small">Ils entrent tous. Un seul repart couronné.</p>
         </div>
       </footer>
     </>

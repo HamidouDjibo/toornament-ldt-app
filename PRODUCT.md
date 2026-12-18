@@ -37,7 +37,7 @@ Salle d'hôtel (Robert's Hotel, Abidjan 2 Plateaux), consoles PS5, 32 joueurs an
 
 ## Brand Commitments
 
-Affiche officielle « L'Arène des Titans » (public/affiche-arene-des-titans.jpg) : bleu nuit, or/jaune, orange-rouge, motifs géométriques africains, lumières de stade, typographie condensée italique très grasse. Partenaires : Arena Gaming × Addict'ive, La Légion des Titans, Robert's Hôtel, Afrikan Skill. Slogan : « 32 guerriers. Une seule couronne. »
+Affiche officielle « L'Arène des Titans » (public/affiche-arene-des-titans.jpg) : bleu nuit, or/jaune, orange-rouge, motifs géométriques africains, lumières de stade, typographie condensée italique très grasse. Partenaires : Arena Gaming × Addict'ive, La Légion des Titans, Robert's Hôtel, Afrikan Skill. Slogan : « Ils entrent tous. Un seul repart couronné. »
 
 ## Evidence on Hand
 

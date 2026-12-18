@@ -36,12 +36,13 @@ app.use(express.json({ limit: '12mb' }));
 auth.bootstrapAdmin();
 
 // Tournoi de l'affiche, créé au premier lancement.
+const SLOGAN = 'Ils entrent tous. Un seul repart couronné.';
 if (!db.tournaments.length) {
   db.tournaments.push(
     newTournament({
       name: 'L’Arène des Titans',
       subtitle: 'Tournoi eFootball PS5',
-      slogan: '32 guerriers. Une seule couronne.',
+      slogan: SLOGAN,
       date: '2026-12-19',
       time: '09:00',
       venue: 'Robert’s Hotel — Abidjan 2 Plateaux',
@@ -53,6 +54,13 @@ if (!db.tournaments.length) {
     }),
   );
   save();
+}
+// L'ancien slogan annonçait 32 joueurs : on le remplace s'il n'a pas été modifié.
+for (const t of db.tournaments) {
+  if (t.slogan === '32 guerriers. Une seule couronne.') {
+    t.slogan = SLOGAN;
+    save();
+  }
 }
 
 // ------------------------------------------------------------------ temps réel (SSE)
