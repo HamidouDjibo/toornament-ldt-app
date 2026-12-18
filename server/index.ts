@@ -22,7 +22,7 @@ const {
   uid,
   undoKnockoutStep,
 } = await import('../shared/engine.ts');
-const { db, save, UPLOAD_DIR } = await import('./store.ts');
+const { db, save, saveUpload, readUpload } = await import('./store.ts');
 const auth = await import('./auth.ts');
 
 import type { Player, PublicPlayer, Settings, Tournament } from '../shared/types.ts';
@@ -301,13 +301,14 @@ action('matches/:mid/clear', (t, req) => clearResult(t, req.params.mid as string
 action('matches/:mid/live', (t, req) => setLive(t, req.params.mid as string, !!req.body?.live));
 
 // Affiche : image envoyée en data URL.
-admin.post('/upload', (req, res) => {
+admin.post('/upload', async (req, res) => {
   const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/.exec(String(req.body?.dataUrl ?? ''));
   if (!m) throw new HttpError(400, 'Image PNG, JPG ou WebP attendue.');
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 8 * 1024 * 1024) throw new HttpError(413, 'Image trop lourde (8 Mo maximum).');
-  const name = `${crypto.randomBytes(8).toString('hex')}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+  const name = `${crypto.randomBytes(8).toString('hex')}.${ext}`;
+  await saveUpload(name, ext === 'jpg' ? 'image/jpeg' : `image/${ext}`, buf);
   res.json({ url: `/uploads/${name}` });
 });
 
@@ -342,7 +343,12 @@ admin.post('/me/password', (req, res) => {
 
 // ------------------------------------------------------------------ fichiers statiques
 
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
+app.get('/uploads/:name', async (req, res) => {
+  const file = await readUpload(req.params.name);
+  if (!file) return void res.status(404).end();
+  res.set({ 'Content-Type': file.mime, 'Cache-Control': 'public, max-age=2592000, immutable' });
+  res.send(file.data);
+});
 const dist = path.resolve('dist');
 if (fs.existsSync(dist)) {
   app.use(express.static(dist, { index: false, maxAge: '1h' }));

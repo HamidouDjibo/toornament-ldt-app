@@ -46,16 +46,17 @@ Garde-fous : un score ne peut pas être modifié si le match suivant est déjà 
 
 ## Mettre en ligne
 
-Le serveur garde tout dans `data/db.json` (et les affiches dans `data/uploads/`). Il faut donc un hébergement **avec disque persistant** :
+**Render, offre gratuite** (configuré dans `render.yaml`) : un service web gratuit + une base Postgres gratuite qui garde toutes les données (tournois, scores, gamers, affiches). Sur Render : *New → Blueprint*, choisir ce dépôt. Chaque `git push` sur `main` redéploie.
 
-- un VPS (OVH, Hetzner, DigitalOcean…) : `npm install && npm run build && npm start`, derrière Nginx/Caddy en HTTPS ;
-- Render ou Railway avec un volume monté, en définissant `DATA_DIR` vers ce volume.
+- Le mot de passe du compte `admin` est généré par Render : service `arene-des-titans` → *Environment* → `ADMIN_PASSWORD`. Changez-le ensuite dans **Organisateurs**.
+- Le serveur gratuit se met en veille après 15 min sans visite ; la première visite suivante prend environ une minute. Ouvrez le site un peu avant le début.
+- La base Postgres gratuite expire 30 jours après sa création : passez-la en offre payante ou recréez-la après l'événement si vous voulez garder l'historique.
 
-Variables : `PORT`, `DATA_DIR`, `ADMIN_USER`, `ADMIN_PASSWORD`.
+**Autres hébergements** : sans `DATABASE_URL`, l'app écrit dans `data/db.json` (+ `data/uploads/`). Un VPS avec disque suffit : `npm install && npm run build && npm start` derrière Nginx/Caddy en HTTPS.
 
-**Sur place sans hébergement** : lancez l’app sur un ordinateur relié au Wi-Fi de la salle ; les téléphones sur le même réseau l’ouvrent via `http://<adresse-IP-de-l’ordinateur>:3000`.
+Variables : `PORT`, `DATABASE_URL`, `DATA_DIR`, `ADMIN_USER`, `ADMIN_PASSWORD`.
 
-Sauvegarde : copiez `data/db.json` (une simple copie de fichier suffit).
+**Sur place sans hébergement** : lancez l'app sur un ordinateur relié au Wi-Fi de la salle ; les téléphones sur le même réseau l'ouvrent via `http://<adresse-IP-de-l'ordinateur>:3000`.
 
 ## Développement
 
