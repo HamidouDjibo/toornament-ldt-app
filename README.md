@@ -1,0 +1,70 @@
+# L’Arène des Titans — gestion de tournoi eFootball PS5
+
+Application web pour faire tourner le tournoi et le suivre en direct depuis un téléphone.
+
+- **Spectateurs et gamers** (sans compte) : direct, poules et classements, phase finale, recherche de son gamer et de son parcours. Les scores se mettent à jour tout seuls.
+- **Organisateurs** (identifiant + mot de passe) : registre des gamers, création du tournoi (mode → format → gamers → tirage), saisie des scores, matchs « en direct », tirages de la phase finale.
+
+## Démarrer
+
+Prérequis : Node.js 22.18 ou plus récent.
+
+```powershell
+npm install
+npm run build
+npm start
+```
+
+Le site est alors sur http://localhost:3000. L’espace organisateur est sur `/admin` (icône bouclier en haut à droite).
+
+Le premier compte organisateur est créé au premier lancement à partir du fichier `.env` (`ADMIN_USER` / `ADMIN_PASSWORD`). Un `.env` avec un mot de passe aléatoire a été généré : ouvrez-le pour le lire, connectez-vous, puis changez le mot de passe dans **Organisateurs**. D’autres organisateurs peuvent y être ajoutés.
+
+## Répéter avant le jour J
+
+```powershell
+npm run demo
+```
+
+Lance un second serveur sur http://localhost:3001 avec ses propres données (`data-demo/`) et 32 gamers **fictifs**. Les vraies données (`data/`) ne sont pas touchées. Supprimez le dossier `data-demo/` pour repartir de zéro.
+
+## Déroulé d’un tournoi
+
+1. **Gamers** : collez la liste des inscrits (un pseudo par ligne). Le téléphone d’un gamer reste privé.
+2. **Tournoi → Mode** :
+   - *Double élimination par poule* : une défaite envoie au tableau perdants, une deuxième élimine. 2 qualifiés par poule (vainqueur du tableau gagnants + vainqueur du tableau perdants). En poule de 4, c’est le format « match d’ouverture / vainqueurs / perdants / décisif ».
+   - *Poules (championnat)* : répartition aléatoire, chacun contre tous, victoire 3 pts / nul 1 pt. Vous réglez la taille des poules et le nombre de qualifiés. Le reste va dans la dernière poule (21 joueurs en poules de 4 → 4 poules de 4 + 1 de 5).
+3. **Format** : l’écran affiche le déroulé prévu (nombre de poules, de qualifiés, barrages, repêchés).
+4. **Gamers** : cochez les participants.
+5. **Tirage** : tirage au sort des poules. Il peut être refait tant qu’aucun match n’est joué.
+6. **Scores** : « Lancer en direct » met le match en avant chez les spectateurs ; « Valider le score » enregistre le résultat. En élimination directe, une égalité demande les tirs au but.
+7. **Phase finale** : quand toutes les poules sont terminées, le bouton de tirage apparaît.
+   - Plus de 8 qualifiés : barrage tiré au hasard, puis top 8 = vainqueurs du barrage + perdants **repêchés au hasard** si besoin (12 qualifiés → 6 vainqueurs + 2 repêchés).
+   - 8 qualifiés ou moins : tableau tiré directement (exemptions si moins de 8).
+   - Le tirage est joué en animation sur les écrans des spectateurs.
+
+Garde-fous : un score ne peut pas être modifié si le match suivant est déjà joué (il faut d’abord effacer ce dernier) ; chaque tirage de phase finale peut être annulé tant qu’aucun de ses matchs n’est joué.
+
+## Mettre en ligne
+
+Le serveur garde tout dans `data/db.json` (et les affiches dans `data/uploads/`). Il faut donc un hébergement **avec disque persistant** :
+
+- un VPS (OVH, Hetzner, DigitalOcean…) : `npm install && npm run build && npm start`, derrière Nginx/Caddy en HTTPS ;
+- Render ou Railway avec un volume monté, en définissant `DATA_DIR` vers ce volume.
+
+Variables : `PORT`, `DATA_DIR`, `ADMIN_USER`, `ADMIN_PASSWORD`.
+
+**Sur place sans hébergement** : lancez l’app sur un ordinateur relié au Wi-Fi de la salle ; les téléphones sur le même réseau l’ouvrent via `http://<adresse-IP-de-l’ordinateur>:3000`.
+
+Sauvegarde : copiez `data/db.json` (une simple copie de fichier suffit).
+
+## Développement
+
+```powershell
+npm run dev        # API (3000) + Vite (5173) avec rechargement
+npm test           # tests du moteur de tournoi
+npm run typecheck
+```
+
+- `shared/engine.ts` : toute la logique du tournoi (poules, double élimination, barrages, repêchage, tableau), fonctions pures testées dans `scripts/engine-test.ts`.
+- `server/` : API Express, sessions organisateur (mots de passe hachés scrypt, cookie httpOnly), flux temps réel SSE.
+- `src/` : interface React (Motion pour les animations).

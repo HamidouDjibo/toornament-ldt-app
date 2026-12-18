@@ -1,0 +1,27 @@
+# Blueprint Render : https://render.com/docs/blueprint-spec
+# Offre « starter » obligatoire : l'offre gratuite se met en veille et n'a pas de disque,
+# les scores seraient perdus à chaque redémarrage.
+services:
+  - type: web
+    name: arene-des-titans
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/tournaments
+    autoDeploy: true
+    disk:
+      name: arene-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_USER
+        value: admin
+      # Saisi dans le tableau de bord Render lors de la création (jamais dans le dépôt).
+      - key: ADMIN_PASSWORD
+        sync: false
