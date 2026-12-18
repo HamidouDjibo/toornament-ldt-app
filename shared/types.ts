@@ -57,6 +57,8 @@ export interface Group {
 export interface Settings {
   groupSize: number;
   qualifiersPerGroup: number;
+  /** Poules (championnat) : qualifiés selon la taille de la poule, ex. { "6": 4, "5": 3 }. Sinon qualifiersPerGroup. */
+  qualifiersBySize?: Record<string, number>;
   doubleRoundRobin: boolean;
   thirdPlace: boolean;
   avoidSameGroup: boolean;

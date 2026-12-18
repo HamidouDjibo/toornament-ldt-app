@@ -281,9 +281,19 @@ admin.patch('/tournaments/:id', (req, res) => {
     const s = b.settings as Partial<Settings>;
     const int = (v: unknown, min: number, max: number, def: number) =>
       Number.isInteger(v) ? Math.min(max, Math.max(min, v as number)) : def;
+    const bySize = (v: unknown): Record<string, number> | undefined => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+      const out: Record<string, number> = {};
+      for (const [k, q] of Object.entries(v)) {
+        const size = Number(k);
+        if (Number.isInteger(size) && size >= 2 && size <= 40 && Number.isInteger(q)) out[String(size)] = Math.min(size, Math.max(1, q as number));
+      }
+      return out;
+    };
     t.settings = {
       groupSize: int(s.groupSize, 2, 16, t.settings.groupSize),
       qualifiersPerGroup: int(s.qualifiersPerGroup, 1, 8, t.settings.qualifiersPerGroup),
+      qualifiersBySize: bySize(s.qualifiersBySize) ?? t.settings.qualifiersBySize,
       doubleRoundRobin: s.doubleRoundRobin ?? t.settings.doubleRoundRobin,
       thirdPlace: s.thirdPlace ?? t.settings.thirdPlace,
       avoidSameGroup: s.avoidSameGroup ?? t.settings.avoidSameGroup,

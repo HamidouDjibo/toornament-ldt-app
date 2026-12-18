@@ -22,7 +22,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import type { Match, Mode, Player, PublicPlayer, Settings, Tournament } from '../../shared/types.ts';
-import { editBlockReason, isPlayer, nextKnockoutStep, previewDraw, STAGE_LABEL } from '../../shared/engine.ts';
+import { describeQualifiers, describeSizes, editBlockReason, isPlayer, nextKnockoutStep, previewDraw, qualifiersForGroup, sizeBreakdown, STAGE_LABEL } from '../../shared/engine.ts';
 import { api, useDemoMode, usePlayerMap, useTournament, type TournamentView } from '../lib/api.ts';
 import { plural, slotName } from '../lib/format.ts';
 import { PhaseTracker } from '../components/Hero.tsx';
@@ -340,6 +340,12 @@ function FormatStep({ t, act, next }: { t: Tournament; act: Act; next: () => voi
   const set = (patch: Partial<Settings>) => act('', { settings: { ...s, ...patch } }, 'PATCH');
   const n = t.playerIds.length || 32;
   const preview = previewDraw(t.mode as Mode, n, s);
+  const breakdown = sizeBreakdown(preview.sizes);
+  const setQualifiers = (size: number, v: number) => {
+    const bySize = { ...(s.qualifiersBySize ?? {}), [String(size)]: v };
+    // Une seule taille de poule : on garde aussi la valeur par défaut alignée.
+    return set(breakdown.length === 1 ? { qualifiersPerGroup: v, qualifiersBySize: bySize } : { qualifiersBySize: bySize });
+  };
   return (
     <div className="format-step">
       <div className="panel panel--pad stack-sm">
@@ -347,19 +353,29 @@ function FormatStep({ t, act, next }: { t: Tournament; act: Act; next: () => voi
         <div className="setting">
           <span>
             <b>Joueurs par poule</b>
-            <small>{t.mode === 'double_elim' ? '4 est le format classique (5 matchs par poule).' : 'Le reste est absorbé par la dernière poule.'}</small>
+            <small>{t.mode === 'double_elim' ? '4 est le format classique (5 matchs par poule).' : 'Taille visée : les poules sont équilibrées à un joueur près.'}</small>
           </span>
           <Stepper label="Joueurs par poule" value={s.groupSize} min={2} max={16} onChange={(v) => set({ groupSize: v })} />
         </div>
         {t.mode === 'groups' && (
           <>
-            <div className="setting">
-              <span>
-                <b>Qualifiés par poule</b>
-                <small>Les meilleurs au classement (points, différence, buts marqués, confrontation).</small>
-              </span>
-              <Stepper label="Qualifiés par poule" value={s.qualifiersPerGroup} min={1} max={8} onChange={(v) => set({ qualifiersPerGroup: v })} />
-            </div>
+            {breakdown.map(({ size, count }) => (
+              <div className="setting" key={size}>
+                <span>
+                  <b>{breakdown.length > 1 ? `Qualifiés · poules de ${size}` : 'Qualifiés par poule'}</b>
+                  <small>
+                    {breakdown.length > 1 ? `${plural(count, 'poule')} de ${size}. ` : ''}Les meilleurs au classement (points, différence, buts marqués, confrontation).
+                  </small>
+                </span>
+                <Stepper
+                  label={`Qualifiés par poule de ${size}`}
+                  value={qualifiersForGroup('groups', size, s)}
+                  min={1}
+                  max={Math.min(8, size)}
+                  onChange={(v) => setQualifiers(size, v)}
+                />
+              </div>
+            ))}
             <label className="setting switch">
               <span>
                 <b>Aller-retour</b>
@@ -389,10 +405,11 @@ function FormatStep({ t, act, next }: { t: Tournament; act: Act; next: () => voi
         <p className="muted small">{t.playerIds.length ? `Avec les ${t.playerIds.length} gamers sélectionnés` : 'Simulation pour 32 gamers (aucun sélectionné pour l’instant)'}</p>
         <ol className="plan__list">
           <li>
-            <b>{plural(preview.sizes.length, 'poule')}</b> : {preview.sizes.join(' · ')}
+            <b>{plural(preview.sizes.length, 'poule')}</b> : {describeSizes(preview.sizes)}
           </li>
           <li>
             <b>{plural(preview.qualifiers, 'qualifié')}</b>
+            {t.mode === 'groups' && preview.sizes.length > 0 && <> ({describeQualifiers('groups', preview.sizes, s)})</>}
           </li>
           {knockoutPlan(preview.qualifiers).map((l) => (
             <li key={l}>{l}</li>
@@ -501,7 +518,7 @@ function DrawStep({ t, act, busy, goTo }: { t: Tournament; act: Act; busy: boole
         <li>
           <span>Poules</span>
           <b>
-            {preview.sizes.length} ({preview.sizes.join(' · ')})
+            {describeSizes(preview.sizes)}
           </b>
           <button type="button" className="link" onClick={() => goTo(1)}>
             modifier
@@ -509,7 +526,10 @@ function DrawStep({ t, act, busy, goTo }: { t: Tournament; act: Act; busy: boole
         </li>
         <li>
           <span>Qualifiés</span>
-          <b>{preview.qualifiers}</b>
+          <b>
+            {preview.qualifiers}
+            {t.mode === 'groups' && preview.sizes.length > 0 && <> ({describeQualifiers('groups', preview.sizes, t.settings)})</>}
+          </b>
         </li>
       </ul>
       {preview.warnings.map((w) => (

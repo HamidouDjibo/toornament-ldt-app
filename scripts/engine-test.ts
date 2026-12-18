@@ -7,6 +7,7 @@ import {
   drawGroups,
   EngineError,
   groupSizes,
+  groupQualifiers,
   isPlayer,
   newTournament,
   nextKnockoutStep,
@@ -58,10 +59,12 @@ function runToChampion(t: Tournament) {
 }
 
 console.log('Répartition des poules');
-test('21 joueurs / 4 → 4,4,4,4,5', () => assert.deepEqual(groupSizes(21, 4), [4, 4, 4, 4, 5]));
+test('21 joueurs / 4 → 5,4,4,4,4', () => assert.deepEqual(groupSizes(21, 4), [5, 4, 4, 4, 4]));
 test('32 / 4 → 8 poules de 4', () => assert.deepEqual(groupSizes(32, 4), Array(8).fill(4)));
-test('22 / 4 → dernière poule de 6', () => assert.deepEqual(groupSizes(22, 4), [4, 4, 4, 4, 6]));
-test('23 / 4 → dernière poule de 3', () => assert.deepEqual(groupSizes(23, 4), [4, 4, 4, 4, 4, 3]));
+test('22 / 5 → 6,6,5,5', () => assert.deepEqual(groupSizes(22, 5), [6, 6, 5, 5]));
+test('22 / 4 → 4,4,4,4,3,3', () => assert.deepEqual(groupSizes(22, 4), [4, 4, 4, 4, 3, 3]));
+test('23 / 4 → 4,4,4,4,4,3', () => assert.deepEqual(groupSizes(23, 4), [4, 4, 4, 4, 4, 3]));
+test('7 / 4 → 4,3', () => assert.deepEqual(groupSizes(7, 4), [4, 3]));
 test('3 / 4 → une poule', () => assert.deepEqual(groupSizes(3, 4), [3]));
 
 console.log('Double élimination');
@@ -134,6 +137,22 @@ test('12 qualifiés → 6 barrages + 2 repêchés au hasard = top 8', () => {
   assert.equal(phase.luckyLosers.length, 2);
   const losers = playin.map((m) => m.loser);
   for (const l of phase.luckyLosers) assert.ok(losers.includes(l));
+  playAll(t, ['ko']);
+  assert.equal(t.status, 'finished');
+});
+test('22 joueurs, poules de 5 → 6,6,5,5 ; 4 qualifiés par poule de 6, 3 par poule de 5 → 14 → 7 barrages + 1 Edo Tensei', () => {
+  const t = make('groups', 22, { groupSize: 5, qualifiersBySize: { '6': 4, '5': 3 } });
+  assert.deepEqual(t.groups.map((g) => g.playerIds.length), [6, 6, 5, 5]);
+  playAll(t, ['rr'], true);
+  assert.deepEqual(t.groups.map((g) => groupQualifiers(t, g).length), [4, 4, 3, 3]);
+  assert.equal(allQualifiers(t).length, 14);
+  advanceKnockout(t);
+  assert.equal(t.matches.filter((m) => m.stage === 'playin').length, 7);
+  playAll(t, ['playin']);
+  assert.equal(nextKnockoutStep(t).lucky, 1);
+  const phase = advanceKnockout(t);
+  assert.equal(phase.entrants.length, 8);
+  assert.equal(phase.luckyLosers.length, 1);
   playAll(t, ['ko']);
   assert.equal(t.status, 'finished');
 });

@@ -97,29 +97,49 @@ function newMatch(stage: Stage, round: number, order: number, extra: Partial<Mat
 // ---------------------------------------------------------------- répartition des poules
 
 /**
- * Tailles des poules. Le reste est absorbé par la dernière poule
- * (21 joueurs, poules de 4 → 4,4,4,4,5) ; s'il dépasse la moitié d'une poule,
- * il forme une dernière poule plus petite (23 joueurs → 4,4,4,4,4,3).
+ * Tailles des poules, équilibrées : le nombre de poules est celui qui se rapproche
+ * le plus de la taille visée, puis les joueurs sont répartis à une unité près
+ * (22 joueurs, poules de 5 → 6,6,5,5 ; 21 joueurs, poules de 4 → 4,4,4,4,5).
+ * Les poules les plus grandes viennent en premier.
  */
 export function groupSizes(total: number, size: number): number[] {
   size = Math.max(2, Math.floor(size));
   if (total <= 0) return [];
   if (total <= size) return [total];
-  const k = Math.floor(total / size);
-  const r = total % size;
-  const sizes = Array<number>(k).fill(size);
-  if (r === 0) return sizes;
-  if (r <= Math.floor(size / 2) || r < 2) {
-    sizes[k - 1] += r;
-    return sizes;
-  }
-  return [...sizes, r];
+  const k = Math.max(1, Math.min(Math.round(total / size), Math.floor(total / 2)));
+  const base = Math.floor(total / k);
+  const extra = total % k;
+  return Array.from({ length: k }, (_, i) => base + (i < extra ? 1 : 0));
+}
+
+/** Tailles distinctes, de la plus grande à la plus petite, avec leur nombre de poules. */
+export function sizeBreakdown(sizes: number[]): { size: number; count: number }[] {
+  const map = new Map<number, number>();
+  for (const s of sizes) map.set(s, (map.get(s) ?? 0) + 1);
+  return [...map.entries()].sort((a, b) => b[0] - a[0]).map(([size, count]) => ({ size, count }));
 }
 
 export function qualifiersForGroup(mode: Mode, groupPlayers: number, settings: Settings): number {
   if (groupPlayers < 2) return groupPlayers;
   if (mode === 'double_elim') return 2;
-  return Math.max(1, Math.min(settings.qualifiersPerGroup, groupPlayers));
+  const wanted = settings.qualifiersBySize?.[String(groupPlayers)] ?? settings.qualifiersPerGroup;
+  return Math.max(1, Math.min(wanted, groupPlayers));
+}
+
+/** « 2 poules de 6 · 2 poules de 5 » */
+export function describeSizes(sizes: number[], sep = ' · '): string {
+  return sizeBreakdown(sizes)
+    .map(({ size, count }) => `${count} poule${count > 1 ? 's' : ''} de ${size}`)
+    .join(sep);
+}
+
+/** « 4 qualifiés par poule de 6, 3 par poule de 5 » ou « 2 qualifiés par poule ». */
+export function describeQualifiers(mode: Mode, sizes: number[], settings: Settings): string {
+  const parts = sizeBreakdown(sizes).map(({ size }) => ({ size, q: qualifiersForGroup(mode, size, settings) }));
+  if (!parts.length) return '';
+  const label = (q: number) => `${q} qualifié${q > 1 ? 's' : ''}`;
+  if (parts.every((p) => p.q === parts[0].q)) return `${label(parts[0].q)} par poule`;
+  return parts.map((p, i) => (i === 0 ? `${label(p.q)} par poule de ${p.size}` : `${p.q} par poule de ${p.size}`)).join(', ');
 }
 
 export interface DrawPreview {
@@ -134,7 +154,7 @@ export function previewDraw(mode: Mode, playerCount: number, settings: Settings)
   const warnings: string[] = [];
   const min = mode === 'double_elim' ? 4 : 3;
   if (playerCount < min) warnings.push(`Il faut au moins ${min} joueurs pour ce mode.`);
-  if (mode === 'groups' && sizes.some((s) => settings.qualifiersPerGroup >= s))
+  if (mode === 'groups' && sizes.some((s) => s >= 2 && qualifiersForGroup(mode, s, settings) >= s))
     warnings.push('Une poule qualifie autant de joueurs qu’elle en compte : tout le monde y passe.');
   if (sizes.some((s) => s === 2)) warnings.push('Une poule de 2 joueurs sera créée.');
   return { sizes, qualifiers, warnings };

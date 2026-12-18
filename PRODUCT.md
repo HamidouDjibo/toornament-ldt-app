@@ -30,7 +30,7 @@ Salle d'hôtel (Robert's Hotel, Abidjan 2 Plateaux), consoles PS5, 32 joueurs an
 ## Capabilities and Constraints
 
 - Mode 1 « Double élimination » : dans chaque poule, une défaite envoie en tableau perdants, une deuxième élimine ; 2 qualifiés par poule (vainqueur du tableau gagnants + vainqueur du tableau perdants).
-- Mode 2 « Poules » : répartition aléatoire, taille de poule et nombre de qualifiés réglables ; le reste est absorbé par la dernière poule (21 joueurs / poules de 4 → 4 poules de 4 + 1 de 5).
+- Mode 2 « Poules » : répartition aléatoire, taille de poule visée, poules équilibrées à un joueur près (22 joueurs / poules de 5 → 6, 6, 5, 5) ; nombre de qualifiés réglable par taille de poule (4 par poule de 6, 3 par poule de 5).
 - Phase finale : qualifiés croisés au hasard ; au-delà de 8, barrage puis « Edo Tensei » (perdants ramenés à la vie au hasard, mis en scène) pour compléter le top 8 ; tirage aléatoire du top 8 jusqu'à la finale.
 - Matchs à élimination : pas de nul, tirs au but saisis si égalité.
 - Les numéros de téléphone des gamers ne sont jamais exposés publiquement.

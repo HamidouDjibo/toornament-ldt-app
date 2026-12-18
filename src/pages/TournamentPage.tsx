@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { Ban, Gauge, GitBranch, LandPlot, LayoutGrid, Radio, ScrollText, Search, SlidersHorizontal, Star, Swords, Timer, Users } from 'lucide-react';
 import type { PublicPlayer, Tournament } from '../../shared/types.ts';
-import { groupOf, isPlayer, playerMatches, playerState, STATE_LABEL } from '../../shared/engine.ts';
+import { describeQualifiers, describeSizes, groupOf, groupSizes, isPlayer, playerMatches, playerState, STATE_LABEL } from '../../shared/engine.ts';
 import { usePlayerMap, useTournament, useTournamentList } from '../lib/api.ts';
 import { ago, plural } from '../lib/format.ts';
 import { ChampionHero, Hero, PhaseTracker } from '../components/Hero.tsx';
@@ -176,6 +176,9 @@ function DirectTab({ t, players, me }: { t: Tournament; players: Map<string, Pub
 
 function FormatExplainer({ t }: { t: Tournament }) {
   if (!t.mode) return null;
+  // Poules réelles si le tirage est fait, sinon celles prévues avec les inscrits.
+  const sizes = t.groups.length ? t.groups.map((g) => g.playerIds.length) : groupSizes(t.playerIds.length, t.settings.groupSize);
+  const sizeText = sizes.length ? describeSizes(sizes, ' et ') : `Poules de ${t.settings.groupSize}`;
   return (
     <section className="format">
       <SectionTitle>Le format</SectionTitle>
@@ -184,7 +187,7 @@ function FormatExplainer({ t }: { t: Tournament }) {
           <li>
             <b>Poules à double élimination</b>
             <span>
-              Poules de {t.settings.groupSize}. Une défaite t’envoie au tableau perdants, une deuxième t’élimine. Deux
+              {sizeText}. Une défaite t’envoie au tableau perdants, une deuxième t’élimine. Deux
               qualifiés par poule : l’invaincu et le rescapé du tableau perdants.
             </span>
           </li>
@@ -192,8 +195,8 @@ function FormatExplainer({ t }: { t: Tournament }) {
           <li>
             <b>Poules en championnat</b>
             <span>
-              Poules de {t.settings.groupSize} tirées au sort, chacun affronte tous les autres{t.settings.doubleRoundRobin ? ' en aller-retour' : ''}.
-              Victoire 3 pts, nul 1 pt. {plural(t.settings.qualifiersPerGroup, 'qualifié')} par poule.
+              {sizeText}, tirées au sort. Chacun affronte tous les autres{t.settings.doubleRoundRobin ? ' en aller-retour' : ''}.
+              Victoire 3 pts, nul 1 pt. {sizes.length ? describeQualifiers('groups', sizes, t.settings) : `${plural(t.settings.qualifiersPerGroup, 'qualifié')} par poule`}.
             </span>
           </li>
         )}
