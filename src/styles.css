@@ -3405,3 +3405,105 @@ tr.is-me td {
     opacity: 0;
   }
 }
+
+/* Têtes de série (admin, étape Tirage) */
+.seeds {
+  width: min(100%, 480px);
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--night-2);
+}
+.seeds__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.seeds__head h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 1.1rem;
+}
+.seeds__head h3 svg {
+  color: var(--gold);
+  fill: var(--gold);
+}
+.seeds__head small {
+  font-family: var(--ui);
+  font-style: normal;
+  font-weight: 600;
+  text-transform: none;
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+.seeds p {
+  margin: 0;
+}
+.seeds__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: rgba(255, 195, 31, 0.08);
+  font-weight: 600;
+  min-width: 0;
+}
+.seed-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18ch;
+}
+.seed-chip button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.seed-chip button:hover,
+.seed-chip button:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Tête de série (public) */
+.seed-mark {
+  flex: none;
+  color: var(--gold);
+  fill: var(--gold);
+}
+.group-card__seed {
+  margin: -4px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.group-card__seed b {
+  color: var(--text);
+}

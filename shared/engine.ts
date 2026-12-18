@@ -457,12 +457,21 @@ export function drawGroups(t: Tournament): void {
   if (t.matches.some((m) => m.done && !m.isBye)) fail('Des matchs ont déjà été joués : impossible de refaire le tirage.');
   const preview = previewDraw(t.mode as Mode, t.playerIds.length, t.settings);
   if (t.playerIds.length < (t.mode === 'double_elim' ? 4 : 3)) fail(preview.warnings[0]);
-  const players = shuffle(t.playerIds);
+  // Têtes de série : une par poule au plus, chacune dans une poule tirée au sort.
+  const seeds = shuffle(validSeeds(t)).slice(0, preview.sizes.length);
+  t.seedIds = t.seedIds.filter((id) => seeds.includes(id)); // seules celles réellement placées restent marquées
+  const others = shuffle(t.playerIds.filter((id) => !seeds.includes(id)));
+  const members: string[][] = preview.sizes.map(() => []);
+  shuffle(preview.sizes.map((_, i) => i)).forEach((gi, k) => {
+    if (seeds[k]) members[gi].push(seeds[k]);
+  });
   let cursor = 0;
   t.groups = preview.sizes.map((size, i) => {
-    const g: Group = { id: uid('g'), name: groupLetter(i), playerIds: players.slice(cursor, cursor + size) };
-    cursor += size;
-    return g;
+    const need = size - members[i].length;
+    // Ordre mélangé dans la poule : la tête de série n'a aucun avantage au départage ni aux exemptions.
+    const ids = shuffle([...members[i], ...others.slice(cursor, cursor + need)]);
+    cursor += need;
+    return { id: uid('g'), name: groupLetter(i), playerIds: ids } satisfies Group;
   });
   t.matches = t.groups.flatMap((g) =>
     t.mode === 'double_elim' ? doubleElimination(g) : roundRobin(g, t.settings.doubleRoundRobin),
@@ -472,6 +481,12 @@ export function drawGroups(t: Tournament): void {
   t.groupsDrawAt = Date.now();
   t.status = 'groups';
   resolve(t);
+}
+
+/** Têtes de série encore valides (inscrites au tournoi). */
+export function validSeeds(t: Tournament): string[] {
+  const inT = new Set(t.playerIds);
+  return [...new Set(t.seedIds ?? [])].filter((id) => inT.has(id));
 }
 
 /** Retour au brouillon (avant tout match joué). */
@@ -780,6 +795,7 @@ export function newTournament(partial: Partial<Tournament> = {}): Tournament {
     settings: { ...DEFAULT_SETTINGS },
     status: 'draft',
     playerIds: [],
+    seedIds: [],
     groups: [],
     matches: [],
     phases: [],

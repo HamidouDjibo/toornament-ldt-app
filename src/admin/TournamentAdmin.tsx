@@ -18,11 +18,13 @@ import {
   Search,
   Shuffle,
   Square,
+  Star,
   Trash2,
+  X,
   Undo2,
 } from 'lucide-react';
 import type { Match, Mode, Player, PublicPlayer, Settings, Tournament } from '../../shared/types.ts';
-import { describeQualifiers, describeSizes, editBlockReason, isPlayer, nextKnockoutStep, previewDraw, qualifiersForGroup, sizeBreakdown, STAGE_LABEL } from '../../shared/engine.ts';
+import { describeQualifiers, describeSizes, editBlockReason, isPlayer, validSeeds, nextKnockoutStep, previewDraw, qualifiersForGroup, sizeBreakdown, STAGE_LABEL } from '../../shared/engine.ts';
 import { api, useDemoMode, usePlayerMap, useTournament, type TournamentView } from '../lib/api.ts';
 import { plural, slotName } from '../lib/format.ts';
 import { PhaseTracker } from '../components/Hero.tsx';
@@ -532,6 +534,7 @@ function DrawStep({ t, act, busy, goTo }: { t: Tournament; act: Act; busy: boole
           </b>
         </li>
       </ul>
+      {!blocked && preview.sizes.length > 1 && <SeedPicker t={t} act={act} max={preview.sizes.length} />}
       {preview.warnings.map((w) => (
         <p key={w} className="form-error small">
           {w}
@@ -542,6 +545,69 @@ function DrawStep({ t, act, busy, goTo }: { t: Tournament; act: Act; busy: boole
       </button>
       <p className="muted small">Vous pourrez refaire le tirage tant qu’aucun match n’est joué.</p>
     </div>
+  );
+}
+
+/** Têtes de série facultatives : une par poule au plus, réparties dans des poules différentes au tirage. */
+function SeedPicker({ t, act, max }: { t: Tournament; act: Act; max: number }) {
+  const { players } = usePlayersAdmin();
+  const seeds = validSeeds(t).slice(0, max);
+  const byId = new Map((players ?? []).map((p) => [p.id, p]));
+  const options = t.playerIds
+    .filter((id) => !seeds.includes(id) && byId.has(id))
+    .map((id) => byId.get(id) as Player)
+    .sort((a, b) => a.pseudo.localeCompare(b.pseudo));
+  const save = (ids: string[]) => act('', { seedIds: ids }, 'PATCH');
+  const full = seeds.length >= max;
+  return (
+    <section className="seeds" aria-labelledby="seeds-title">
+      <div className="seeds__head">
+        <h3 id="seeds-title">
+          <Star size={16} aria-hidden /> Têtes de série <small>facultatif</small>
+        </h3>
+        <span className="count-pill">
+          {seeds.length} / {max}
+        </span>
+      </div>
+      <p className="muted small">
+        Une par poule au maximum. Au tirage, chaque tête de série atterrit dans une poule différente, tirée au sort ; les autres gamers
+        sont répartis au hasard.
+      </p>
+      {seeds.length > 0 && (
+        <ul className="seeds__list">
+          {seeds.map((id) => {
+            const p = byId.get(id);
+            return (
+              <li key={id} className="seed-chip">
+                <Avatar player={p} size={24} />
+                <span>{p?.pseudo ?? '…'}</span>
+                <button type="button" onClick={() => save(seeds.filter((x) => x !== id))} aria-label={`Retirer ${p?.pseudo ?? 'ce gamer'} des têtes de série`}>
+                  <X size={14} aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {full ? (
+        <p className="muted small">Une tête de série par poule : c’est complet.</p>
+      ) : (
+        <select
+          className="input select"
+          value=""
+          onChange={(e) => e.target.value && save([...seeds, e.target.value])}
+          aria-label="Ajouter une tête de série"
+          disabled={!options.length}
+        >
+          <option value="">+ Ajouter une tête de série…</option>
+          {options.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.pseudo}
+            </option>
+          ))}
+        </select>
+      )}
+    </section>
   );
 }
 

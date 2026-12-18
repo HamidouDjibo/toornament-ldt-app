@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Crown } from 'lucide-react';
+import { Crown, Star } from 'lucide-react';
 import type { Group, Match, PublicPlayer, Tournament } from '../../shared/types.ts';
 import {
   groupComplete,
@@ -76,6 +76,7 @@ export function Standings({
                 <span className="who">
                   <Avatar player={p} size={24} />
                   <span className="who__name">{p?.pseudo ?? '—'}</span>
+                  {t.seedIds?.includes(r.playerId) && <Star size={13} className="seed-mark" aria-label="Tête de série" />}
                   {inZone && complete && <span className="q-tag">Q</span>}
                 </span>
               </td>
@@ -174,6 +175,7 @@ export function GroupCard({
   const complete = groupComplete(t, group.id);
   const live = ms.some((m) => m.live);
   const qualifiers = groupQualifiers(t, group);
+  const seed = group.playerIds.find((id) => t.seedIds?.includes(id));
   return (
     <section className="group-card" id={`poule-${group.name}`}>
       <header className="group-card__head">
@@ -182,6 +184,11 @@ export function GroupCard({
         </h3>
         {live ? <LiveBadge /> : complete ? <Badge tone="gold">Terminée</Badge> : <Badge>En cours</Badge>}
       </header>
+      {seed && (
+        <p className="group-card__seed">
+          <Star size={14} className="seed-mark" aria-hidden /> Tête de série : <b>{players.get(seed)?.pseudo ?? '—'}</b>
+        </p>
+      )}
 
       {t.mode === 'groups' ? (
         <>

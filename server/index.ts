@@ -16,6 +16,8 @@ const {
   clearResult,
   drawGroups,
   editBlockReason,
+  previewDraw,
+  validSeeds,
   newTournament,
   resetGroups,
   setLive,
@@ -76,6 +78,10 @@ for (const t of db.tournaments) {
   // Champ ajouté après coup : le tournoi de l'affiche reçoit son règlement.
   if (typeof t.rules !== 'string') {
     t.rules = t.featured || /titans/i.test(t.name) ? RULES : '';
+    save();
+  }
+  if (!Array.isArray(t.seedIds)) {
+    t.seedIds = [];
     save();
   }
 }
@@ -270,7 +276,7 @@ admin.patch('/tournaments/:id', (req, res) => {
     if (b.featured) for (const o of db.tournaments) o.featured = false;
     t.featured = !!b.featured;
   }
-  const structural = b.mode !== undefined || b.settings !== undefined || b.playerIds !== undefined;
+  const structural = b.mode !== undefined || b.settings !== undefined || b.playerIds !== undefined || b.seedIds !== undefined;
   if (structural && t.status !== 'draft')
     throw new HttpError(409, 'Mode, réglages et joueurs se modifient avant le tirage des poules (annulez le tirage si besoin).');
   if (b.mode !== undefined) {
@@ -302,6 +308,12 @@ admin.patch('/tournaments/:id', (req, res) => {
   if (Array.isArray(b.playerIds)) {
     const known = new Set(db.players.map((p) => p.id));
     t.playerIds = [...new Set((b.playerIds as unknown[]).filter((x): x is string => typeof x === 'string' && known.has(x)))];
+  }
+  if (Array.isArray(b.seedIds)) t.seedIds = (b.seedIds as unknown[]).filter((x): x is string => typeof x === 'string');
+  if (b.seedIds !== undefined || b.playerIds !== undefined) {
+    // Une tête de série doit être inscrite, et il n'y en a jamais plus que de poules.
+    const max = t.mode ? previewDraw(t.mode, t.playerIds.length, t.settings).sizes.length : t.playerIds.length;
+    t.seedIds = validSeeds(t).slice(0, Math.max(0, max));
   }
   touch(t);
   res.json(publicView(t));

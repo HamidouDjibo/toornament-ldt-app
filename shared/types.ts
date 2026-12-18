@@ -94,6 +94,8 @@ export interface Tournament {
   settings: Settings;
   status: Status;
   playerIds: string[];
+  /** Têtes de série (facultatif) : au tirage, chacune est placée dans une poule différente. */
+  seedIds: string[];
   groups: Group[];
   matches: Match[];
   phases: KnockoutPhase[];

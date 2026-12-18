@@ -35,6 +35,7 @@ En répétition, la salle de contrôle affiche un bouton **Simuler les scores (d
 2. **Tournoi → Mode** :
    - *Double élimination par poule* : une défaite envoie au tableau perdants, une deuxième élimine. 2 qualifiés par poule (vainqueur du tableau gagnants + vainqueur du tableau perdants). En poule de 4, c’est le format « match d’ouverture / vainqueurs / perdants / décisif ».
    - *Poules (championnat)* : répartition aléatoire, chacun contre tous, victoire 3 pts / nul 1 pt. Vous réglez la taille visée des poules ; les poules sont équilibrées à un joueur près (22 joueurs en poules de 5 → 2 poules de 6 + 2 poules de 5). Le nombre de qualifiés se règle pour chaque taille de poule (ex. 4 par poule de 6, 3 par poule de 5 → 14 qualifiés → 7 barrages + 1 Edo Tensei).
+   - *Têtes de série* (facultatif, étape Tirage) : choisissez jusqu’à une tête de série par poule ; au tirage, chacune est placée dans une poule différente tirée au sort, les autres gamers sont répartis au hasard. Elles sont marquées d’une étoile sur la page des poules.
 3. **Format** : l’écran affiche le déroulé prévu (nombre de poules, de qualifiés, barrages, ramenés par l’Edo Tensei).
 
 Le **règlement** se remplit dans « Infos & affiche » (une règle par ligne, « Intitulé : valeur ») et s’affiche dans l’onglet public « Règlement ».

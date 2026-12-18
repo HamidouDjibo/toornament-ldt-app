@@ -156,6 +156,26 @@ test('22 joueurs, poules de 5 → 6,6,5,5 ; 4 qualifiés par poule de 6, 3 par p
   playAll(t, ['ko']);
   assert.equal(t.status, 'finished');
 });
+test('têtes de série : une par poule, jamais deux ensemble, tous les joueurs placés une fois', () => {
+  for (let run = 0; run < 200; run++) {
+    const t = newTournament({ mode: 'groups', playerIds: players(22) });
+    Object.assign(t.settings, { groupSize: 5 });
+    t.seedIds = [t.playerIds[3], t.playerIds[9], t.playerIds[14], t.playerIds[20]];
+    drawGroups(t);
+    assert.deepEqual(t.groups.map((g) => g.playerIds.length), [6, 6, 5, 5]);
+    for (const g of t.groups) assert.equal(g.playerIds.filter((id) => t.seedIds.includes(id)).length, 1);
+    assert.deepEqual(t.groups.flatMap((g) => g.playerIds).sort(), t.playerIds.slice().sort());
+  }
+});
+test('têtes de série en surnombre ou non inscrites ignorées', () => {
+  const t = newTournament({ mode: 'double_elim', playerIds: players(8) });
+  t.seedIds = ['inconnu', ...t.playerIds.slice(0, 5)];
+  drawGroups(t);
+  assert.equal(t.groups.length, 2);
+  assert.equal(t.seedIds.length, 2);
+  for (const g of t.groups) assert.equal(g.playerIds.filter((id) => t.seedIds.includes(id)).length, 1);
+  assert.equal(t.groups.flatMap((g) => g.playerIds).length, 8);
+});
 test('match nul autorisé en poule, classement aux points', () => {
   const t = make('groups', 4, { groupSize: 4, qualifiersPerGroup: 2 });
   const m = t.matches[0];
