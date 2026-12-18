@@ -22,6 +22,6 @@ services:
         value: /var/data
       - key: ADMIN_USER
         value: admin
-      # Saisi dans le tableau de bord Render lors de la création (jamais dans le dépôt).
+      # Généré au hasard par Render : à lire dans Environment du service, puis à changer dans l'app.
       - key: ADMIN_PASSWORD
-        sync: false
+        generateValue: true
