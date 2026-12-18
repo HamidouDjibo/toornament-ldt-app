@@ -79,7 +79,7 @@ export function App() {
   );
 }
 
-const PUBLIC_TABS = ['poules', 'finale', 'gamers'];
+const PUBLIC_TABS = ['poules', 'finale', 'gamers', 'reglement'];
 
 function FeaturedPageGuard() {
   const { pathname } = useLocation();

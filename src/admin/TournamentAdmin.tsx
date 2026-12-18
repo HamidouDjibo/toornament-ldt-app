@@ -14,6 +14,7 @@ import {
   Minus,
   Plus,
   Radio,
+  RotateCcw,
   Search,
   Shuffle,
   Square,
@@ -25,6 +26,7 @@ import { editBlockReason, isPlayer, nextKnockoutStep, previewDraw, STAGE_LABEL }
 import { api, useDemoMode, usePlayerMap, useTournament, type TournamentView } from '../lib/api.ts';
 import { plural, slotName } from '../lib/format.ts';
 import { PhaseTracker } from '../components/Hero.tsx';
+import { EdoTenseiOverlay, useEdoTensei } from '../components/EdoTensei.tsx';
 import { Avatar, Badge, ConfirmButton, Empty, PageLoader, SectionTitle } from '../components/ui.tsx';
 import { QuickAdd, usePlayersAdmin } from './Gamers.tsx';
 
@@ -92,7 +94,7 @@ function InfoPanel({ t, act }: { t: Tournament; act: Act }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(() => pickInfo(t));
   const [saved, setSaved] = useState(false);
-  const fields: { k: keyof ReturnType<typeof pickInfo>; label: string; type?: string; wide?: boolean }[] = [
+  const fields: { k: Exclude<keyof ReturnType<typeof pickInfo>, 'rules'>; label: string; type?: string; wide?: boolean }[] = [
     { k: 'name', label: 'Nom du tournoi', wide: true },
     { k: 'subtitle', label: 'Sous-titre' },
     { k: 'slogan', label: 'Slogan' },
@@ -138,6 +140,17 @@ function InfoPanel({ t, act }: { t: Tournament; act: Act }) {
             </label>
           ))}
         </div>
+        <label className="field field--wide rules-field">
+          <span>Règlement</span>
+          <textarea
+            className="input textarea"
+            rows={7}
+            value={form.rules}
+            placeholder={'Temps de jeu : 10 min\nNiveau : Superstar\nDes détails seront précisés le jour J.'}
+            onChange={(e) => setForm({ ...form, rules: e.target.value })}
+          />
+          <small className="muted">Une règle par ligne. « Intitulé : valeur » s’affiche en carte, une phrase sans « : » s’affiche en remarque.</small>
+        </label>
         <div className="poster-edit">
           {form.poster ? <img src={form.poster} alt="Affiche actuelle" /> : <span className="t-card__ph" aria-hidden />}
           <label className="btn btn--ghost btn--sm">
@@ -178,6 +191,7 @@ const pickInfo = (t: Tournament) => ({
   entryFee: t.entryFee,
   contacts: t.contacts,
   poster: t.poster,
+  rules: t.rules ?? '',
 });
 
 // ------------------------------------------------------------------ préparation (mode → format → gamers → tirage)
@@ -255,7 +269,7 @@ function ModeStep({ t, act, next }: { t: Tournament; act: Act; next: () => void 
           </button>
         ))}
       </div>
-      <p className="muted small">Dans les deux cas, les qualifiés sont ensuite croisés au hasard : au-delà de 8, un barrage désigne le top 8 (complété par des repêchés tirés au sort), puis tirage du tableau jusqu’à la finale.</p>
+      <p className="muted small">Dans les deux cas, les qualifiés sont ensuite croisés au hasard : au-delà de 8, un barrage désigne le top 8 (complété au besoin par l’Edo Tensei, qui ramène des perdants tirés au sort), puis tirage du tableau jusqu’à la finale.</p>
     </div>
   );
 }
@@ -309,7 +323,7 @@ export function knockoutPlan(q: number): string[] {
     const bye = n % 2;
     const w = matches + bye;
     const lucky = w < 8 ? 8 - w : 0;
-    out.push(`Barrage${r > 1 ? ` tour ${r}` : ''} : ${plural(matches, 'match', 'matchs')}${bye ? ' + 1 exempté' : ''}${lucky ? ` → ${w} vainqueurs + ${lucky} repêché${lucky > 1 ? 's' : ''} au hasard` : ` → ${w} vainqueurs`}`);
+    out.push(`Barrage${r > 1 ? ` tour ${r}` : ''} : ${plural(matches, 'match', 'matchs')}${bye ? ' + 1 exempté' : ''}${lucky ? ` → ${w} vainqueurs + ${lucky} ramené${lucky > 1 ? 's' : ''} par l’Edo Tensei` : ` → ${w} vainqueurs`}`);
     n = w < 8 ? 8 : w;
     r++;
   }
@@ -521,6 +535,7 @@ function ControlRoom({ t, players: list, act, busy }: { t: Tournament; players: 
   const [scope, setScope] = useState<string>('all');
   const step = nextKnockoutStep(t);
   const demo = useDemoMode();
+  const edo = useEdoTensei(t);
   const played = t.matches.filter((m) => m.done && !m.isBye).length;
   const playable = t.matches.some((m) => !m.done && !m.isBye && editBlockReason(t, m) === null);
   const total = t.matches.filter((m) => !m.isBye).length;
@@ -558,7 +573,7 @@ function ControlRoom({ t, players: list, act, busy }: { t: Tournament; players: 
     step.kind === 'playin'
       ? `Tirer les barrages (${step.entrants} qualifiés)`
       : step.lucky
-        ? `Tirer le top 8 (+${step.lucky} repêché${step.lucky > 1 ? 's' : ''} au hasard)`
+        ? `Edo Tensei : ramener ${step.lucky} tombé${step.lucky > 1 ? 's' : ''} et tirer le top 8`
         : step.entrants && step.entrants <= 8
           ? `Tirer le tableau final (${step.entrants} gamers)`
           : 'Tirer le top 8';
@@ -602,6 +617,11 @@ function ControlRoom({ t, players: list, act, busy }: { t: Tournament; players: 
               </ConfirmButton>
             </>
           )}
+          {edo.data && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={edo.play}>
+              <RotateCcw size={14} aria-hidden /> Revoir l’Edo Tensei
+            </button>
+          )}
           {(t.status === 'knockout' || t.status === 'finished') && t.phases.length > 0 && (
             <ConfirmButton className="btn btn--ghost btn--sm" confirmLabel="Annuler ce tirage ?" onConfirm={() => act('/knockout/undo')}>
               <Undo2 size={14} aria-hidden /> Annuler le dernier tirage
@@ -610,6 +630,9 @@ function ControlRoom({ t, players: list, act, busy }: { t: Tournament; players: 
         </div>
       </div>
 
+      <AnimatePresence>
+        {edo.open && edo.data && <EdoTenseiOverlay key={edo.run} data={edo.data} players={players} onClose={edo.close} />}
+      </AnimatePresence>
       <section>
         <SectionTitle>Matchs</SectionTitle>
         <div className="filters">

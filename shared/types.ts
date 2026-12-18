@@ -86,6 +86,8 @@ export interface Tournament {
   contacts: string;
   slogan: string;
   poster: string;
+  /** Règlement : une règle par ligne, « Intitulé : valeur » ou texte libre. */
+  rules: string;
   mode: Mode | null;
   settings: Settings;
   status: Status;

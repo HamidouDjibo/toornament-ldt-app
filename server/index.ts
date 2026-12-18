@@ -40,6 +40,14 @@ auth.bootstrapAdmin();
 
 // Tournoi de l'affiche, créé au premier lancement.
 const SLOGAN = 'Ils entrent tous. Un seul repart couronné.';
+const RULES = [
+  'Temps de jeu : 10 min',
+  'Niveau : Superstar',
+  'Terrain : eFootball',
+  'Mode : Notes uniformisées',
+  'Smart assist (commandes intelligentes) : Interdit',
+  'Des détails additionnels du tournoi seront précisés le jour J.',
+].join('\n');
 if (!db.tournaments.length) {
   db.tournaments.push(
     newTournament({
@@ -53,6 +61,7 @@ if (!db.tournaments.length) {
       prize: '+200 000 FCFA',
       contacts: '0767408193 · 0708267920 · 0143276139',
       poster: '/affiche-arene-des-titans.jpg',
+      rules: RULES,
       featured: true,
     }),
   );
@@ -62,6 +71,11 @@ if (!db.tournaments.length) {
 for (const t of db.tournaments) {
   if (t.slogan === '32 guerriers. Une seule couronne.') {
     t.slogan = SLOGAN;
+    save();
+  }
+  // Champ ajouté après coup : le tournoi de l'affiche reçoit son règlement.
+  if (typeof t.rules !== 'string') {
+    t.rules = t.featured || /titans/i.test(t.name) ? RULES : '';
     save();
   }
 }
@@ -251,6 +265,7 @@ admin.patch('/tournaments/:id', (req, res) => {
   const b = req.body ?? {};
   const textFields = ['name', 'subtitle', 'date', 'time', 'venue', 'entryFee', 'prize', 'contacts', 'slogan', 'poster'] as const;
   for (const k of textFields) if (b[k] !== undefined) t[k] = str(b[k], k === 'poster' ? 300 : 120);
+  if (b.rules !== undefined) t.rules = str(b.rules, 4000).replace(/\r\n?/g, '\n');
   if (b.featured !== undefined) {
     if (b.featured) for (const o of db.tournaments) o.featured = false;
     t.featured = !!b.featured;

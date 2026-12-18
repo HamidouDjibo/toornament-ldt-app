@@ -755,6 +755,7 @@ export function newTournament(partial: Partial<Tournament> = {}): Tournament {
     contacts: '',
     slogan: '',
     poster: '',
+    rules: '',
     mode: null,
     settings: { ...DEFAULT_SETTINGS },
     status: 'draft',

@@ -2865,3 +2865,543 @@ tr.is-me td {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------------------------------------------------------------- règlement */
+
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.rule {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 16px 16px 16px 20px;
+  background: var(--night-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.rule::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--gold);
+}
+.rule__icon {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+}
+.rule__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rule__value {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  color: var(--text);
+}
+.rule--ban {
+  border-color: rgba(255, 77, 90, 0.5);
+  background: linear-gradient(110deg, rgba(229, 32, 46, 0.2), transparent 70%), var(--night-2);
+}
+.rule--ban::before {
+  background: var(--red);
+}
+.rule--ban .rule__icon,
+.rule--ban .rule__value {
+  color: var(--red-hi);
+}
+.rules-note {
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--orange);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: rgba(255, 106, 19, 0.1);
+  font-weight: 600;
+}
+.format__steps li.format__edo {
+  border-color: rgba(255, 77, 90, 0.45);
+  background: linear-gradient(140deg, rgba(229, 32, 46, 0.18), transparent 65%), var(--night-2);
+}
+.format__steps li.format__edo b::before {
+  background: var(--red);
+  color: #fff;
+}
+.rules-field small {
+  font-size: 0.8rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------- Edo Tensei : encarts */
+
+.edo-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 77, 90, 0.45);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 0% 50%, rgba(229, 32, 46, 0.28), transparent 55%),
+    var(--night-2);
+}
+.edo-card--teaser {
+  animation: edo-glow 2.4s ease-in-out infinite alternate;
+}
+.edo-card__kanji {
+  flex: none;
+  writing-mode: vertical-rl;
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--red-hi);
+  text-shadow: 0 0 14px rgba(229, 32, 46, 0.7);
+}
+.edo-card__body {
+  flex: 1 1 220px;
+}
+.edo-card__title {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 1.45rem;
+  line-height: 1;
+}
+.edo-card__text {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.edo-card__text b {
+  color: var(--gold);
+}
+.edo-card__text b + b::before {
+  content: ' · ';
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------- Edo Tensei : la scène */
+
+.edo {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 50% 42%, rgba(194, 65, 12, 0.3), transparent 58%),
+    radial-gradient(ellipse at 50% 115%, rgba(229, 32, 46, 0.32), transparent 60%),
+    #03050f;
+}
+.edo__seal {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(125vmin, 920px);
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: rgba(255, 106, 19, 0.2);
+  stroke-width: 0.6;
+  pointer-events: none;
+  transition: stroke 0.8s;
+}
+.edo.is-intro .edo__seal {
+  stroke: rgba(229, 32, 46, 0.42);
+  animation: edo-breathe 2.6s ease-in-out infinite;
+}
+.edo__seal-spin {
+  animation: spin 70s linear infinite;
+}
+.edo__seal-spin--rev {
+  animation-duration: 40s;
+  animation-direction: reverse;
+}
+.edo__top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.edo__mark {
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--red-hi);
+  opacity: 0.85;
+}
+.edo__skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.edo__skip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.edo__stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding-block: 12px;
+  text-align: center;
+}
+.edo__intro {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.edo__kanji {
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  font-weight: 900;
+  font-size: clamp(3rem, 15vw, 6.5rem);
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  color: var(--red);
+  text-shadow:
+    0 0 28px rgba(229, 32, 46, 0.75),
+    0 0 2px #ff9aa1;
+}
+.edo__title {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(3.2rem, 17vw, 7.5rem);
+  line-height: 0.9;
+  color: var(--gold);
+  text-shadow:
+    0 4px 0 var(--orange),
+    0 8px 0 var(--ember),
+    0 0 44px rgba(255, 106, 19, 0.55);
+}
+.edo__title--sm {
+  font-size: clamp(2.2rem, 10vw, 3.6rem);
+  text-shadow:
+    0 3px 0 var(--orange),
+    0 6px 0 var(--ember);
+}
+.edo__tag {
+  margin: 6px 0 0;
+  max-width: 30ch;
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+.edo__sub {
+  margin: 10px 0 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
+  color: var(--red-hi);
+}
+.edo__slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 470px);
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.edo-slot {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+.edo-slot.is-taken {
+  border-color: rgba(255, 195, 31, 0.55);
+  background: rgba(255, 195, 31, 0.14);
+  color: var(--gold);
+}
+.edo-slot.is-open {
+  border-style: dashed;
+  border-color: var(--red-hi);
+  background: rgba(229, 32, 46, 0.1);
+  color: var(--red-hi);
+  animation: edo-pulse 1.1s ease-in-out infinite;
+}
+.edo-slot.is-risen {
+  border-color: var(--orange);
+  background: radial-gradient(circle, rgba(255, 106, 19, 0.5), rgba(255, 106, 19, 0.12));
+  box-shadow: 0 0 18px rgba(255, 106, 19, 0.65);
+  animation: lockin 0.5s var(--ease-out);
+}
+.edo__count {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.edo__count strong {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(7rem, 36vw, 12rem);
+  line-height: 0.85;
+  color: var(--red);
+  text-shadow:
+    0 0 50px rgba(229, 32, 46, 0.75),
+    0 6px 0 #5b0a10;
+}
+.edo__count span {
+  max-width: 26ch;
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+.edo__coffins {
+  --cols: 4;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, calc(var(--cols) * 124px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 10px;
+}
+.edo__coffins > li {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * 10px) / var(--cols));
+}
+.edo__flash {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, rgba(255, 214, 89, 0.9), rgba(255, 106, 19, 0.35) 45%, transparent 75%);
+}
+.coffin {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  transition:
+    opacity 0.6s,
+    filter 0.6s;
+}
+.coffin__box {
+  position: relative;
+  width: 100%;
+  max-width: 96px;
+  aspect-ratio: 0.64;
+  transition:
+    transform 0.09s,
+    filter 0.09s;
+}
+.coffin__inner,
+.coffin__lid {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(30% 0, 70% 0, 100% 20%, 84% 100%, 16% 100%, 0 20%);
+}
+.coffin__inner {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, #1a1d2c, #07080f 75%);
+  transition: background 0.6s;
+}
+.coffin__inner .avatar {
+  filter: grayscale(1) brightness(0.55);
+  transition: filter 0.6s;
+}
+.coffin__lid {
+  background:
+    linear-gradient(90deg, transparent 47%, rgba(0, 0, 0, 0.35) 47%, rgba(0, 0, 0, 0.35) 53%, transparent 53%),
+    linear-gradient(165deg, #4a3a2e, #241a13 55%, #140e0a);
+}
+.coffin__lid::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  clip-path: inherit;
+  border: 0;
+  background: linear-gradient(165deg, rgba(255, 220, 170, 0.08), transparent 60%);
+}
+.coffin__talisman {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  width: 36%;
+  height: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  background: #eadcbd;
+  border-top: 3px solid #b3121d;
+  border-bottom: 3px solid #b3121d;
+  color: #b3121d;
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  font-weight: 900;
+  font-size: clamp(0.9rem, 4vw, 1.4rem);
+  transition:
+    background 0.09s,
+    color 0.09s;
+}
+.coffin.is-target .coffin__box {
+  transform: scale(1.07);
+  filter: drop-shadow(0 0 14px rgba(229, 32, 46, 0.95));
+}
+.coffin.is-target .coffin__talisman {
+  background: var(--orange);
+  color: #fff;
+}
+.coffin.is-risen .coffin__box {
+  filter: drop-shadow(0 0 18px rgba(255, 195, 31, 0.75));
+}
+.coffin.is-risen .coffin__inner {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 89, 0.85), rgba(255, 106, 19, 0.45) 45%, #1d0b04 82%);
+}
+.coffin.is-risen .coffin__inner .avatar {
+  filter: none;
+  animation: edo-rise 0.8s var(--ease-out) both;
+}
+.coffin__burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 170%;
+  aspect-ratio: 1;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: edo-burst 0.9s ease-out forwards;
+}
+.coffin.is-rest {
+  opacity: 0.38;
+  filter: grayscale(1);
+}
+.coffin__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.coffin__tag {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+.coffin.is-risen .coffin__name,
+.coffin.is-risen .coffin__tag {
+  color: var(--gold);
+}
+.edo__end {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.edo__end p {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 1.1rem;
+}
+.edo__end b {
+  color: var(--gold);
+}
+.edo__end .row-gap {
+  justify-content: center;
+}
+
+@keyframes edo-pulse {
+  50% {
+    background: rgba(229, 32, 46, 0.28);
+    box-shadow: 0 0 14px rgba(229, 32, 46, 0.55);
+  }
+}
+@keyframes edo-breathe {
+  50% {
+    stroke: rgba(229, 32, 46, 0.7);
+  }
+}
+@keyframes edo-glow {
+  from {
+    box-shadow: 0 0 0 rgba(229, 32, 46, 0);
+  }
+  to {
+    box-shadow: 0 0 26px -4px rgba(229, 32, 46, 0.55);
+  }
+}
+@keyframes edo-rise {
+  from {
+    transform: translateY(22px) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes edo-burst {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}

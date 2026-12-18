@@ -35,12 +35,15 @@ En répétition, la salle de contrôle affiche un bouton **Simuler les scores (d
 2. **Tournoi → Mode** :
    - *Double élimination par poule* : une défaite envoie au tableau perdants, une deuxième élimine. 2 qualifiés par poule (vainqueur du tableau gagnants + vainqueur du tableau perdants). En poule de 4, c’est le format « match d’ouverture / vainqueurs / perdants / décisif ».
    - *Poules (championnat)* : répartition aléatoire, chacun contre tous, victoire 3 pts / nul 1 pt. Vous réglez la taille des poules et le nombre de qualifiés. Le reste va dans la dernière poule (21 joueurs en poules de 4 → 4 poules de 4 + 1 de 5).
-3. **Format** : l’écran affiche le déroulé prévu (nombre de poules, de qualifiés, barrages, repêchés).
+3. **Format** : l’écran affiche le déroulé prévu (nombre de poules, de qualifiés, barrages, ramenés par l’Edo Tensei).
+
+Le **règlement** se remplit dans « Infos & affiche » (une règle par ligne, « Intitulé : valeur ») et s’affiche dans l’onglet public « Règlement ».
 4. **Gamers** : cochez les participants.
 5. **Tirage** : tirage au sort des poules. Il peut être refait tant qu’aucun match n’est joué.
 6. **Scores** : « Lancer en direct » met le match en avant chez les spectateurs ; « Valider le score » enregistre le résultat. En élimination directe, une égalité demande les tirs au but.
 7. **Phase finale** : quand toutes les poules sont terminées, le bouton de tirage apparaît.
-   - Plus de 8 qualifiés : barrage tiré au hasard, puis top 8 = vainqueurs du barrage + perdants **repêchés au hasard** si besoin (12 qualifiés → 6 vainqueurs + 2 repêchés).
+   - Plus de 8 qualifiés : barrage tiré au hasard, puis top 8 = vainqueurs du barrage + perdants ramenés par l’**Edo Tensei** si besoin (12 qualifiés → 6 vainqueurs + 2 ramenés). Avec exactement 16 qualifiés, le barrage donne pile 8 vainqueurs : pas d’Edo Tensei.
+   - L’Edo Tensei est tiré au sort par le serveur puis joué en grand écran chez tous les spectateurs connectés (cercueils, roulette, résurrection). Il se revoit avec « Revoir l’Edo Tensei ».
    - 8 qualifiés ou moins : tableau tiré directement (exemptions si moins de 8).
    - Le tirage est joué en animation sur les écrans des spectateurs.
 

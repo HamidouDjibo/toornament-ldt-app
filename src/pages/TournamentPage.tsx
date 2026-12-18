@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, useParams } from 'react-router';
+import { NavLink, useNavigate, useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { GitBranch, LayoutGrid, Radio, Search, Star, Swords, Users } from 'lucide-react';
+import { Ban, Gauge, GitBranch, LandPlot, LayoutGrid, Radio, ScrollText, Search, SlidersHorizontal, Star, Swords, Timer, Users } from 'lucide-react';
 import type { PublicPlayer, Tournament } from '../../shared/types.ts';
 import { groupOf, isPlayer, playerMatches, playerState, STATE_LABEL } from '../../shared/engine.ts';
 import { usePlayerMap, useTournament, useTournamentList } from '../lib/api.ts';
@@ -10,6 +10,7 @@ import { ChampionHero, Hero, PhaseTracker } from '../components/Hero.tsx';
 import { GroupCard } from '../components/Groups.tsx';
 import { KnockoutView } from '../components/Bracket.tsx';
 import { MatchCard } from '../components/MatchCard.tsx';
+import { EdoTeaser, EdoTenseiOverlay, edoPending, useEdoTensei } from '../components/EdoTensei.tsx';
 import { Avatar, Badge, Empty, KenteBand, PageLoader, SectionTitle } from '../components/ui.tsx';
 
 const TABS = [
@@ -17,6 +18,7 @@ const TABS = [
   { key: 'poules', label: 'Poules', icon: LayoutGrid },
   { key: 'finale', label: 'Phase finale', icon: GitBranch },
   { key: 'gamers', label: 'Gamers', icon: Users },
+  { key: 'reglement', label: 'Règlement', icon: ScrollText },
 ] as const;
 
 const ME_KEY = 'arene:me';
@@ -50,6 +52,8 @@ function TournamentView({ id, base }: { id: string; base: string }) {
   const { view, error } = useTournament(id);
   const players = usePlayerMap(view?.players);
   const [me, setMe] = useMyPlayer();
+  const edo = useEdoTensei(view?.tournament);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (view) document.title = `${view.tournament.name} · ${TABS.find((t) => t.key === tab)?.label ?? 'Direct'}`;
@@ -85,9 +89,24 @@ function TournamentView({ id, base }: { id: string; base: string }) {
         >
           {tab === '' && <DirectTab t={t} players={players} me={myId} />}
           {tab === 'poules' && <GroupsTab t={t} players={players} me={myId} />}
-          {tab === 'finale' && <KnockoutView t={t} players={players} highlight={myId} />}
+          {tab === 'finale' && <KnockoutView t={t} players={players} highlight={myId} edo={edo.data} edoOpen={edo.open} onEdo={edo.play} />}
           {tab === 'gamers' && <GamersTab t={t} players={players} me={myId} setMe={setMe} />}
+          {tab === 'reglement' && <RulesTab t={t} />}
         </motion.main>
+      </AnimatePresence>
+      <AnimatePresence>
+        {edo.open && edo.data && (
+          <EdoTenseiOverlay
+            key={edo.run}
+            data={edo.data}
+            players={players}
+            onClose={edo.close}
+            onSeeBracket={() => {
+              edo.close();
+              navigate(`${base}/finale`);
+            }}
+          />
+        )}
       </AnimatePresence>
     </>
   );
@@ -103,6 +122,7 @@ function DirectTab({ t, players, me }: { t: Tournament; players: Map<string, Pub
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
     .slice(0, 8);
   const groupName = (gid?: string) => (gid ? `Poule ${t.groups.find((g) => g.id === gid)?.name} · ` : '');
+  const pending = edoPending(t);
 
   if (t.status === 'draft') return <DraftDirect t={t} players={players} />;
 
@@ -110,6 +130,7 @@ function DirectTab({ t, players, me }: { t: Tournament; players: Map<string, Pub
     <div className="stack">
       {t.status === 'finished' && <ChampionHero t={t} players={players} />}
       <PhaseTracker t={t} />
+      {pending && <EdoTeaser {...pending} />}
       <section>
         <SectionTitle>En direct</SectionTitle>
         {live.length ? (
@@ -178,7 +199,14 @@ function FormatExplainer({ t }: { t: Tournament }) {
         )}
         <li>
           <b>Croisement au hasard</b>
-          <span>Les qualifiés sont tirés au sort. S’ils sont plus de 8, un barrage désigne le top 8, complété au besoin par des perdants repêchés au hasard.</span>
+          <span>Les qualifiés sont tirés au sort. S’ils sont plus de 8, un barrage à élimination directe désigne le top 8.</span>
+        </li>
+        <li className="format__edo">
+          <b>L’Edo Tensei</b>
+          <span>
+            Si le barrage laisse moins de 8 vainqueurs, des perdants du barrage sont ramenés à la vie, tirés au sort sous vos yeux,
+            jusqu’à compléter le top 8. Perdre n’est pas forcément la fin.
+          </span>
         </li>
         <li>
           <b>Top 8 jusqu’à la finale</b>
@@ -346,6 +374,72 @@ function GamersTab({
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Règlement
+
+const RULE_ICONS: [RegExp, typeof Timer][] = [
+  [/temps|durée|minute/i, Timer],
+  [/niveau|difficult/i, Gauge],
+  [/terrain|stade/i, LandPlot],
+  [/mode|notes?/i, SlidersHorizontal],
+];
+
+function parseRules(text: string) {
+  const items: { label: string; value: string }[] = [];
+  const notes: string[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim().replace(/^[-•*]\s*/, '');
+    if (!line) continue;
+    const at = line.indexOf(':');
+    if (at > 0 && at <= 60 && line.slice(at + 1).trim()) items.push({ label: line.slice(0, at).trim(), value: line.slice(at + 1).trim() });
+    else notes.push(line);
+  }
+  return { items, notes };
+}
+
+function RulesTab({ t }: { t: Tournament }) {
+  const { items, notes } = parseRules(t.rules ?? '');
+  return (
+    <div className="stack">
+      <section>
+        <SectionTitle>Règlement</SectionTitle>
+        {items.length || notes.length ? (
+          <>
+            {items.length > 0 && (
+              <ul className="rules">
+                {items.map(({ label, value }, i) => {
+                  const banned = /interdit|non autoris|désactiv/i.test(value);
+                  const Icon = banned ? Ban : (RULE_ICONS.find(([re]) => re.test(label))?.[1] ?? ScrollText);
+                  return (
+                    <motion.li
+                      key={`${label}-${i}`}
+                      className={`rule ${banned ? 'rule--ban' : ''}`}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <Icon className="rule__icon" aria-hidden />
+                      <span className="rule__label">{label}</span>
+                      <strong className="rule__value">{value}</strong>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            )}
+            {notes.map((n, i) => (
+              <p key={i} className="rules-note">
+                {n}
+              </p>
+            ))}
+          </>
+        ) : (
+          <p className="muted">Le règlement de ce tournoi sera publié ici par les organisateurs.</p>
+        )}
+      </section>
+      <FormatExplainer t={t} />
     </div>
   );
 }

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Crown, Dices, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
+import { Crown, Dices, RotateCcw, Shuffle } from 'lucide-react';
 import type { Match, PublicPlayer, Tournament } from '../../shared/types.ts';
 import { allQualifiers, groupOf, groupQualifiers, isPlayer } from '../../shared/engine.ts';
 import { MatchCard, type Reveal } from './MatchCard.tsx';
 import { Avatar, Empty, SectionTitle } from './ui.tsx';
+import { EdoCallout, EdoTeaser, edoPending, type EdoData } from './EdoTensei.tsx';
 
 const SEEN_KEY = 'arene:draw-seen';
 
 /** Un tirage récent jamais vu sur cet appareil se joue en animation. */
-function useDrawReveal(drawAt: number | undefined) {
+function useDrawReveal(drawAt: number | undefined, paused = false) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (!drawAt) return;
@@ -19,15 +20,16 @@ function useDrawReveal(drawAt: number | undefined) {
     localStorage.setItem(SEEN_KEY, JSON.stringify([...seen.slice(-20), drawAt]));
   }, [drawAt]);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || paused) return;
     const t = setTimeout(() => setPlaying(false), 6000);
     return () => clearTimeout(t);
-  }, [playing]);
+  }, [playing, paused]);
   const replay = () => {
     setPlaying(false);
     setTimeout(() => setPlaying(true), 30);
   };
-  return { playing, replay };
+  // Pendant l'Edo Tensei, le tirage du tableau attend la fin de la scène.
+  return { playing: playing && !paused, replay };
 }
 
 function KnockoutTree({
@@ -97,17 +99,24 @@ export function KnockoutView({
   t,
   players,
   highlight,
+  edo,
+  edoOpen = false,
+  onEdo,
 }: {
   t: Tournament;
   players: Map<string, PublicPlayer>;
   highlight?: string | null;
+  edo?: EdoData | null;
+  edoOpen?: boolean;
+  onEdo?: () => void;
 }) {
   const bracketPhase = t.phases.find((p) => p.kind === 'bracket');
   const playinPhases = t.phases.map((p, i) => ({ p, round: i + 1 })).filter((x) => x.p.kind === 'playin');
   const ko = t.matches.filter((m) => m.stage === 'ko');
   const third = t.matches.find((m) => m.stage === 'third');
   const lastPhase = t.phases[t.phases.length - 1];
-  const { playing, replay } = useDrawReveal(lastPhase?.drawAt);
+  const { playing, replay } = useDrawReveal(lastPhase?.drawAt, edoOpen);
+  const pending = edoPending(t);
 
   const pool = useMemo(() => (lastPhase?.entrants ?? []).map((id) => players.get(id)?.pseudo ?? '').filter(Boolean), [lastPhase, players]);
 
@@ -124,7 +133,7 @@ export function KnockoutView({
         <Empty icon={<Dices size={36} />} title="Tirage de la phase finale à venir">
           <p>
             Les qualifiés seront croisés au hasard.
-            {qualifiers.length > 8 && ' Au-delà de 8, un barrage désigne le top 8, complété par des repêchés tirés au sort.'}
+            {qualifiers.length > 8 && ' Au-delà de 8, un barrage désigne le top 8, complété au besoin par l’Edo Tensei.'}
           </p>
         </Empty>
         {qualifiers.length > 0 && (
@@ -155,6 +164,7 @@ export function KnockoutView({
 
   return (
     <div className="stack">
+      {pending && <EdoTeaser {...pending} />}
       <AnimatePresence>
         {playing && (
           <motion.div
@@ -181,12 +191,7 @@ export function KnockoutView({
           >
             {bracketPhase.size === 8 ? 'Top 8' : 'Tableau final'}
           </SectionTitle>
-          {bracketPhase.luckyLosers.length > 0 && (
-            <p className="lucky-note">
-              <Sparkles size={16} aria-hidden /> Repêché{bracketPhase.luckyLosers.length > 1 ? 's' : ''} au hasard :{' '}
-              {bracketPhase.luckyLosers.map((id) => players.get(id)?.pseudo).join(', ')}
-            </p>
-          )}
+          {edo && <EdoCallout data={edo} players={players} onReplay={onEdo} />}
           <KnockoutTree matches={ko} players={players} highlight={highlight} reveal={revealFor('ko', 0)} champion={t.championId} />
           {third && (
             <div className="third">
@@ -208,7 +213,7 @@ export function KnockoutView({
               <p className="muted small">
                 {ms.length} match{ms.length > 1 ? 's' : ''} à élimination directe. Les vainqueurs filent au tour suivant
                 {lastPhase.kind === 'playin' && round === t.phases.length && ms.length + p.byes.length < 8
-                  ? ` ; ${8 - ms.length - p.byes.length} perdant${8 - ms.length - p.byes.length > 1 ? 's' : ''} sera repêché au hasard pour compléter le top 8.`
+                  ? ` ; l’Edo Tensei ramènera ensuite ${pending?.places ?? 8 - ms.length - p.byes.length} perdant${(pending?.places ?? 0) > 1 ? 's' : ''} pour compléter le top 8.`
                   : '.'}
               </p>
               {p.byes.length > 0 && (
